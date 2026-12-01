@@ -1,6 +1,8 @@
 import tkinter as tk
+from tkinter import messagebox, simpledialog
 
 from calculator import ExpressionError, evaluate
+from window_settings import DEFAULT_SIZE, MIN_SIZE, parse_window_size
 
 
 KEYPAD = (
@@ -19,12 +21,18 @@ class CalculatorApp:
     def __init__(self, root):
         self.root = root
         root.title("Научный калькулятор")
-        root.geometry("420x400")
-        root.minsize(350, 340)
+        self.maximum_size = (
+            max(MIN_SIZE[0], root.winfo_screenwidth() - 24),
+            max(MIN_SIZE[1], root.winfo_screenheight() - 96),
+        )
+        root.minsize(*MIN_SIZE)
+        root.maxsize(*self.maximum_size)
+        self.restore_window_size()
 
         self.result = tk.StringVar(value="Результат: —")
         self.angle_mode = tk.StringVar(value="DEG")
         self.build_interface()
+        self.build_menu()
         root.bind("<Return>", self.calculate)
         root.bind("<Escape>", lambda event: self.clear())
 
@@ -91,6 +99,48 @@ class CalculatorApp:
             self.result.set(f"Результат: {answer:.15g}")
         return "break"
 
+    def build_menu(self):
+        menu = tk.Menu(self.root, tearoff=False)
+        settings = tk.Menu(menu, tearoff=False)
+        settings.add_command(label="Размер окна…", command=self.change_window_size)
+        settings.add_command(label="Вернуть исходный размер", command=self.restore_window_size)
+        menu.add_cascade(label="Настройки", menu=settings)
+        menu.add_command(label="Справка", command=self.show_help)
+        self.root.configure(menu=menu)
+
+    def restore_window_size(self):
+        width = min(DEFAULT_SIZE[0], self.maximum_size[0])
+        height = min(DEFAULT_SIZE[1], self.maximum_size[1])
+        self.root.geometry(f"{width}x{height}")
+
+    def change_window_size(self):
+        current_size = f"{self.root.winfo_width()} {self.root.winfo_height()}"
+        value = simpledialog.askstring(
+            "Размер окна", "Ширина и высота через пробел (например, 500 540):",
+            initialvalue=current_size, parent=self.root,
+        )
+        if value is None:
+            return
+        try:
+            dimensions = value.split()
+            if len(dimensions) != 2:
+                raise ValueError("Введите два числа через пробел")
+            width, height = parse_window_size(dimensions[0], dimensions[1], self.maximum_size)
+            self.root.geometry(f"{width}x{height}")
+        except (ValueError, tk.TclError) as error:
+            messagebox.showerror("Размер окна", str(error), parent=self.root)
+
+    def show_help(self):
+        messagebox.showinfo(
+            "Справка",
+            "Введите выражение и нажмите Enter или =.\n"
+            "Примеры: 2+3*4, sqrt(81), sin(30).\n"
+            "DEG — градусы, RAD — радианы.\n"
+            "log — десятичный логарифм, ln — натуральный.\n"
+            "Для изменения окна откройте «Настройки».",
+            parent=self.root,
+        )
+
 
 def main():
     root = tk.Tk()
@@ -100,4 +150,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
