@@ -1,5 +1,7 @@
 import tkinter as tk
 
+from calculator import ExpressionError, evaluate
+
 
 KEYPAD = (
     ("7", "8", "9", "/", "("),
@@ -17,6 +19,7 @@ class CalculatorApp:
 
         self.result = tk.StringVar(value="Результат: —")
         self.build_interface()
+        root.bind("<Return>", self.calculate)
         root.bind("<Escape>", lambda event: self.clear())
 
     def build_interface(self):
@@ -53,7 +56,7 @@ class CalculatorApp:
 
     def press(self, key):
         if key == "=":
-            self.result.set("Вычисления появятся на следующем шаге")
+            self.calculate()
             return
 
         if self.entry.selection_present():
@@ -66,6 +69,15 @@ class CalculatorApp:
         if key != "←":
             self.entry.insert(tk.INSERT, key)
         self.entry.focus_set()
+
+    def calculate(self, event=None):
+        try:
+            answer = evaluate(self.entry.get())
+        except ExpressionError as error:
+            self.result.set(f"Ошибка: {error}")
+        else:
+            self.result.set(f"Результат: {answer:.15g}")
+        return "break"
 
 
 def main():
