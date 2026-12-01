@@ -4,11 +4,16 @@ from calculator import ExpressionError, evaluate
 
 
 KEYPAD = (
+    ("sin", "cos", "tan", "sqrt", "^2"),
+    ("ln", "log", "pi", "e", "abs"),
     ("7", "8", "9", "/", "("),
     ("4", "5", "6", "*", ")"),
     ("1", "2", "3", "-", "^"),
     ("0", ".", "←", "+", "="),
 )
+
+FUNCTIONS = ("sin", "cos", "tan", "sqrt", "ln", "log", "abs")
+
 
 class CalculatorApp:
     def __init__(self, root):
@@ -18,6 +23,7 @@ class CalculatorApp:
         root.minsize(350, 340)
 
         self.result = tk.StringVar(value="Результат: —")
+        self.angle_mode = tk.StringVar(value="DEG")
         self.build_interface()
         root.bind("<Return>", self.calculate)
         root.bind("<Escape>", lambda event: self.clear())
@@ -33,6 +39,11 @@ class CalculatorApp:
         )
         controls = tk.Frame(self.root)
         controls.pack(fill="x", padx=8)
+        for mode in ("DEG", "RAD"):
+            tk.Radiobutton(
+                controls, text=mode, variable=self.angle_mode, value=mode,
+                command=self.reset_result,
+            ).pack(side="left")
         tk.Button(controls, text="Очистить", command=self.clear).pack(side="right")
 
         keypad = tk.Frame(self.root)
@@ -67,12 +78,13 @@ class CalculatorApp:
                 self.entry.delete(cursor - 1)
 
         if key != "←":
-            self.entry.insert(tk.INSERT, key)
+            text = key + "(" if key in FUNCTIONS else key
+            self.entry.insert(tk.INSERT, text)
         self.entry.focus_set()
 
     def calculate(self, event=None):
         try:
-            answer = evaluate(self.entry.get())
+            answer = evaluate(self.entry.get(), self.angle_mode.get())
         except ExpressionError as error:
             self.result.set(f"Ошибка: {error}")
         else:
